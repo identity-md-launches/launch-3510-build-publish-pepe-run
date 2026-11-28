@@ -1,0 +1,16 @@
+{
+  "name": "pepe-run",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PEPE RUN: a free pixel-art endless runner (static site).",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/check.mjs",
+    "typecheck": "node scripts/typecheck.mjs",
+    "test": "node --test tests/engine.test.ts",
+    "test:e2e": "node tests/e2e.mjs",
+    "preview": "node scripts/preview.mjs"
+  }
+}
