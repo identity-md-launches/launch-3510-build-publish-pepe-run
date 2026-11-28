@@ -4,7 +4,9 @@
   "private": true,
   "description": "PEPE RUN: a free pixel-art endless runner (static site).",
   "type": "module",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "build": "node scripts/build.mjs",
     "check": "node scripts/check.mjs",
@@ -12,5 +14,9 @@
     "test": "node --test tests/engine.test.ts",
     "test:e2e": "node tests/e2e.mjs",
     "preview": "node scripts/preview.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^5.9.3"
   }
 }

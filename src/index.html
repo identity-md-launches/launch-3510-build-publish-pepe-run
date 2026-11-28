@@ -7,7 +7,8 @@
   <title>PEPE RUN · Run. Survive. Win.</title>
   <meta name="description" content="PEPE RUN is a free pixel-art endless runner. Jump, duck and run as far as you can in practice mode, with 22 skins and no wallet needed.">
   <meta name="theme-color" content="#07080a">
-  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="./media/logo/logo.svg" type="image/svg+xml">
+  <link rel="icon" href="./media/logo/logo.png" type="image/png" sizes="512x512">
   <meta property="og:type" content="website">
   <meta property="og:title" content="PEPE RUN · Run. Survive. Win.">
   <meta property="og:description" content="A free pixel-art endless runner. Jump, duck and beat your best distance.">
@@ -20,7 +21,7 @@
 <body>
   <a class="skip" href="#game">Skip to the game</a>
   <header class="top">
-    <a class="brand" href="#top"><img src="./favicon.svg" width="28" height="28" alt="">PEPE RUN</a>
+    <a class="brand" href="#top"><img src="./media/logo/logo.png" width="32" height="32" alt="">PEPE RUN</a>
     <nav class="nav" aria-label="Sections">
       <a href="#skins">Skins</a>
       <a href="#rankings">Rankings</a>
@@ -43,10 +44,10 @@
       </div>
 
       <div class="stage" id="game" tabindex="-1">
-        <canvas id="screen" width="320" height="180" role="img" aria-label="PEPE RUN game screen"></canvas>
+        <canvas id="screen" width="448" height="252" role="img" aria-label="PEPE RUN game screen"></canvas>
         <div class="hud" aria-hidden="true">
           <div class="hud-l"><span id="hud-dist" class="num">0</span><span class="unit">m</span></div>
-          <div class="hud-r"><span><span id="hud-speed" class="num">12</span> m/s</span><span>Best <span id="hud-best" class="num">0</span> m</span></div>
+          <div class="hud-r"><span><span id="hud-speed" class="num">7.0</span> m/s</span><span>Best <span id="hud-best" class="num">0</span> m</span></div>
         </div>
         <div class="panel" id="start-panel">
           <button class="btn btn-primary btn-lg" id="start" type="button">Start run</button>
@@ -68,13 +69,14 @@
         <button class="btn btn-pad" id="pad-duck" type="button" aria-label="Duck (hold)">Duck</button>
         <button class="btn btn-pad" id="pad-jump" type="button" aria-label="Jump">Jump</button>
       </div>
+      <p class="hint-touch" id="hint-touch" hidden>Tap the scene to jump. Hold Duck.</p>
       <p class="meta">Playing as <strong id="skin-name">Classic</strong>. <a href="#skins">Change skin</a>. Best <span id="best" class="num">0</span> m on this device.</p>
       <p class="sr-only" id="announce" role="status" aria-live="polite"></p>
     </section>
 
     <section class="section" id="skins" aria-labelledby="skins-title">
       <h2 id="skins-title">Skins</h2>
-      <p class="lead">22 skins, all playable in free practice. Every skin shares identical physics and hitboxes: a skin changes only how the frog looks.</p>
+      <p class="lead">All 22 skins are playable in free practice and share identical physics and hitboxes. Royal also gives you one extra life in practice.</p>
       <div class="tabs" role="tablist" aria-label="Skin view">
         <button role="tab" id="tab-shop" aria-selected="true" aria-controls="skin-grid" type="button">Shop</button>
         <button role="tab" id="tab-inv" aria-selected="false" aria-controls="skin-grid" tabindex="-1" type="button">Inventory</button>

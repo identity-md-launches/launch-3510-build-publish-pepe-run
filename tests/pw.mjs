@@ -9,6 +9,7 @@ import { pathToFileURL } from "node:url";
 const candidates = [
   process.env.IMD_PLAYWRIGHT_REAL,
   join(process.execPath, "../../lib/node_modules/@playwright/mcp/node_modules/playwright/index.mjs"),
+  join(homedir(), ".npm-global/lib/node_modules/@playwright/mcp/node_modules/playwright/index.mjs"),
 ].filter(Boolean);
 
 export async function loadPlaywright() {

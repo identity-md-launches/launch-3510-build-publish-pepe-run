@@ -1,6 +1,6 @@
 # PEPE RUN design system
 
-Source of truth: `src/styles.css` (tokens in `:root`, all component styles), `src/index.html` (structure), canvas art in `src/skins.ts` and `src/world.ts`. This file describes the final implemented source.
+Source of truth: `src/styles.css` (tokens in `:root`, all component styles), `src/index.html` (structure), canvas drawing in `src/world.ts` and `src/skins.ts`. All game art comes unchanged from the pinned media packs in `media/` (characters, backgrounds, obstacles, logo, music, sfx). This file describes the final implemented source.
 
 ## Overview
 
@@ -23,7 +23,7 @@ A premium black arcade site with neon green and gold. The game is the product, s
 | `--color-danger` | `#ff7a7a` | Field errors (`.field-note[data-tone="error"]`) |
 | `--color-focus` | `#f2f5ef` | 2px focus ring, offset 2px |
 
-Canvas palettes (not CSS tokens): worlds in `src/world.ts` `WORLDS` (Swamp Sprint green, Neon City violet-black with green and gold windows, Gold Vault brown-gold), skins in `src/skins.ts` `SKINS`. The taste@1 probe measured text contrast on its resolved backgrounds and reported no failure. Individual ratios were not recorded.
+Canvas palettes (not CSS tokens): the pinned atlases carry their own colours (`media/backgrounds/backgrounds.png` worlds Lily Marsh, Neon Rooftops, Ruined Observatory; `media/characters/characters.png` 22 skin rows; `media/obstacles/obstacles.png`). The site adds only: ground strip `#050805` with a 2px `#39ff6a` line and `#0f3d1a` dashes, sky fill sampled from the top-centre pixel of each world's far cell, collision fields `rgb(255 70 110 / 0.18)` with a `rgb(255 110 140 / 0.9)` 1px outline (ground obstacles) and `rgb(245 197 66 / 0.16)` with a gold outline (overhead gate), and the runner's engine box as a 1px `rgb(57 255 106 / 0.45)` outline. The taste@1 probe measured text contrast on its resolved backgrounds and reported no failure. Individual ratios were not recorded.
 
 ## Typography
 
@@ -37,11 +37,11 @@ Canvas palettes (not CSS tokens): worlds in `src/world.ts` `WORLDS` (Swamp Sprin
 
 - Page column: `--page` 1040px max, side gutter `--gutter` clamp(16px, 4vw, 32px). Sections (`.section`) stack with `--space-6` (40px) vertical padding and a 1px `--color-surface-2` top rule.
 - Spacing scale: `--space-1..7` = 4, 8, 12, 16, 24, 40, 64px.
-- Header (`.top`): sticky; brand at the left edge; nav links; utilities (sound, Connect) pushed to the right edge with `margin-inline-start: auto`.
+- Header (`.top`): sticky; brand (pinned `media/logo/logo.png` at 32px, round crop) at the left edge; nav links; utilities (sound and music toggle, Connect) pushed to the right edge with `margin-inline-start: auto`. Under 720px the nav wraps to a second full-width row.
 - Grids: `.skin-grid` auto-fill minmax(150px, 1fr); `.cols` auto-fit minmax(260px, 1fr); `.notlive` auto-fit minmax(220px, 1fr).
-- Breakpoints, chosen where content stops fitting: `max-width: 720px` hides nav links and shows the touch pads; `pointer: coarse` always shows pads; `max-width: 480px` tightens the stage, HUD and game-over panel; `max-width: 639px` turns sheets into bottom sheets with safe-area padding.
-- The game stage keeps `aspect-ratio: 16/9` at full column width. The canvas backing store is 320x180 times a whole-number scale (`resize()` in `src/main.ts`), shown with `image-rendering: pixelated`.
-- Observed: no horizontal scroll at 320, 390 or 1440 (probe and e2e). At 390x844 the Start button's bottom edge sits at 283px.
+- Breakpoints, chosen where content stops fitting: `max-width: 720px` wraps the four section links to a full-width second header row (44px targets, `scroll-padding-top: 120px` to clear the two-row sticky header) and shows the touch pads; `pointer: coarse` always shows pads and moves the instruction below them (`#hint-touch`, "Tap the scene to jump. Hold Duck."); `max-width: 480px` tightens the stage, HUD and game-over panel; `max-width: 639px` turns sheets into bottom sheets with safe-area padding.
+- The game stage keeps `aspect-ratio: 16/9` at full column width. The canvas is 448x252 logical pixels (1 logical pixel = 1 engine pixel = 20 mm; ground line at y=220, runner's leading edge at x=104), backing store times a whole-number scale (`resize()` in `src/main.ts`), shown with `image-rendering: pixelated`. Sprites draw at native size; background cells draw at 2x so the 128px cells fill the sky.
+- Observed (e2e, final build): no horizontal scroll at 320, 390 or 1440. At 390x844 the stage ends at y=454 with the nav row visible above it; Start run is centred in the stage.
 
 ## Elevation and depth
 
@@ -54,8 +54,8 @@ Flat. Surfaces step from `--color-bg` to `--color-surface` to `--color-surface-2
 ## Components
 
 - **Buttons** (`.btn` + variant): `.btn-primary` (green, the main action), `.btn-ghost` (surface plus border, secondary), `.btn-gold` (Royal only), `.btn-icon` (44px square), `.btn-lg` (Start run), `.btn-pad` (56px touch pads, `data-held="true"` while Duck is held). Minimum height 44px. Hover is gated to non-disabled states. Pressed moves down 1px. Disabled sits at 60% opacity. Transitions name exact properties, 150ms `--ease`.
-- **Game stage** (`.stage`, `#game`): canvas, `.hud` (distance left; speed and best right; hidden under the game-over panel via `.stage[data-mode="over"]`), `.panel` (start, game over), `.world-toast`. A live region (`#announce`) reports run start and end.
-- **Skin card** (`.skin` in `.skin-grid`): 64x64 canvas preview shown at 96px, name, blurb, price or ownership line, action button with `aria-pressed`. `data-selected` and `data-tier` drive outlines. Previews animate at 30 fps only while the grid is in view, and not under reduced motion.
+- **Game stage** (`.stage`, `#game`): canvas, `.hud` (distance left; speed and best right; hidden under the game-over panel via `.stage[data-mode="over"]`), `.panel` (start, game over), `.world-toast`. A live region (`#announce`) reports run start and end, including newly unlocked achievements; the game-over panel shows only the distance and a short best line ("New personal best" or "Personal best: N m"), and newly unlocked achievements are marked "New." in gold in the Achievements list. Focus moves to Run again only when no dialog is open.
+- **Skin card** (`.skin` in `.skin-grid`): 64x64 canvas preview of the skin's atlas row (run cycle, anchor 32,60) shown at 96px, name, the atlas description, a status line (Shop: "Free", "Premium · Practice only", "Royal · Practice only"; Inventory: "Owned", "Practice only"), action button with `aria-pressed`. `data-selected` and `data-tier` drive outlines. Previews animate at 30 fps only while the grid is in view, and not under reduced motion.
 - **Tabs** (`.tabs`, role tablist): Shop and Inventory with roving tabindex and arrow keys.
 - **Box** (`.box`): the one card surface for rankings, profile, achievements, not-live items and token panels. `.tag` marks "Local".
 - **Field** (`.profile`): label, 44px input, `.field-note` described-by text that turns into the error message (`aria-invalid`) beside the field.

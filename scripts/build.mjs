@@ -3,6 +3,7 @@
 import { stripTypeScriptTypes } from "node:module";
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { createHash } from "node:crypto";
 
 const root = new URL("..", import.meta.url).pathname;
 const src = join(root, "src");
@@ -17,9 +18,30 @@ for (const f of readdirSync(src)) {
   let js = stripTypeScriptTypes(code, { mode: "strip" });
   // Relative .ts specifiers become .js; nothing outside ./ is imported.
   js = js.replace(/(from\s+["']\.\/[\w-]+)\.ts(["'])/g, "$1.js$2");
+  // The pinned engine is imported from game/ and shipped beside the modules, byte for byte.
+  js = js.replace(/from\s+["']\.\.\/game\/engine\.mjs["']/g, 'from "./engine.mjs"');
   if (/from\s+["'](?!\.\/)/.test(js)) throw new Error(`${f}: non-relative import found`);
   writeFileSync(join(out, "assets", f.replace(/\.ts$/, ".js")), js);
   files++;
+}
+// game/engine.mjs, unchanged: verified against the sha256 of the file at the pinned commit.
+const ENGINE_SHA256 = "74dc0e15dc83284b3d7a518866137be0deb1015e67d6fb42357e5fdeb8602485";
+const engine = readFileSync(join(root, "game", "engine.mjs"));
+const engineSha = createHash("sha256").update(engine).digest("hex");
+if (engineSha !== ENGINE_SHA256) throw new Error(`game/engine.mjs differs from the pinned engine (sha256 ${engineSha})`);
+writeFileSync(join(out, "assets", "engine.mjs"), engine);
+// Runtime files of the six pinned media packs (sources, checkers and previews stay in media/).
+const MEDIA_RUNTIME = [
+  "characters/characters.json", "characters/characters.png",
+  "backgrounds/backgrounds.json", "backgrounds/backgrounds.png",
+  "obstacles/obstacles.json", "obstacles/obstacles.png",
+  "sfx/cues.json", "sfx/cues.wav",
+  "music/run.ogg",
+  "logo/logo.png", "logo/logo.svg",
+];
+for (const f of MEDIA_RUNTIME) {
+  mkdirSync(join(out, "media", f, ".."), { recursive: true });
+  cpSync(join(root, "media", f), join(out, "media", f));
 }
 cpSync(join(src, "styles.css"), join(out, "assets", "styles.css"));
 cpSync(join(src, "index.html"), join(out, "index.html"));

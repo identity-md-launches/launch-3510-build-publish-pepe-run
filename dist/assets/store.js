@@ -43,8 +43,8 @@ export function save(s       )       {
 export const ACHIEVEMENTS                         = [
   { id: "first", name: "First steps", how: "Finish one run.", test: (s) => s.totalRuns >= 1 },
   { id: "m100", name: "Warmed up", how: "Run 100 m in one go.", test: (_s, r) => (r?.d ?? 0) >= 100 },
-  { id: "city", name: "City lights", how: "Reach Neon City at 400 m.", test: (_s, r) => (r?.d ?? 0) >= 400 },
-  { id: "vault", name: "Into the vault", how: "Reach the Gold Vault at 1000 m.", test: (_s, r) => (r?.d ?? 0) >= 1000 },
+  { id: "city", name: "City lights", how: "Reach Neon Rooftops at 400 m.", test: (_s, r) => (r?.d ?? 0) >= 400 },
+  { id: "vault", name: "Stargazer", how: "Reach the Ruined Observatory at 1000 m.", test: (_s, r) => (r?.d ?? 0) >= 1000 },
   { id: "m2000", name: "Marathon frog", how: "Run 2000 m in one go.", test: (_s, r) => (r?.d ?? 0) >= 2000 },
   { id: "runs25", name: "Regular", how: "Finish 25 runs.", test: (s) => s.totalRuns >= 25 },
   { id: "jumps100", name: "Spring legs", how: "Jump 100 times in total.", test: (s) => s.jumps >= 100 },

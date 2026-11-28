@@ -1,139 +1,126 @@
 /**
- * Worlds, parallax backgrounds and obstacle art. World choice follows engine.WORLD_STARTS
- * (0, 400, 1000 m; the last world stays). Each obstacle sprite is generated at exactly the
- * engine's collision size and drawn 1:1 on that rectangle, never stretched.
+ * Worlds and obstacles from the pinned media packs, drawn in the engine's own units:
+ * 1 logical canvas pixel = 1 engine pixel (20 mm). The engine measures obstacle x from the
+ * runner's leading edge and heights up from the ground line.
  */
-import { GROUND_SCREEN_Y, OBSTACLE_SIZE, VIEW_H, VIEW_W, WORLD_STARTS,                                  } from "./engine.js";
+                                                               
+                                                       
 
-                        
-               
-                
-                        
-              
-              
-               
-                 
-                    
-                   
-                     
- 
+export const VIEW_W = 448;
+export const VIEW_H = 252;
+/** Screen row of the ground line. */
+export const GROUND_Y = 220;
+/** Screen column of the runner's leading edge (engine x = 0). */
+export const FRONT_X = 104;
+/** Backgrounds are drawn at 2x so the 128 px cells fill the sky; sprites stay at 1x. */
+export const BG_SCALE = 2;
 
-export const WORLDS                   = [
-  { name: "Swamp Sprint", start: WORLD_STARTS[0] , sky: ["#050807", "#0e1f14"], far: "#10261a", mid: "#173823", glow: "#39ff6a", ground: "#13251a", groundTop: "#2f6b3a", obstacle: "#6d4c2f", obstacleHi: "#a77b4d" },
-  { name: "Neon City", start: WORLD_STARTS[1] , sky: ["#04040a", "#120c22"], far: "#141228", mid: "#1d1838", glow: "#39ff6a", ground: "#121018", groundTop: "#39ff6a", obstacle: "#2a2f3a", obstacleHi: "#39ff6a" },
-  { name: "Gold Vault", start: WORLD_STARTS[2] , sky: ["#070500", "#1f1606"], far: "#2a1e08", mid: "#3a2a0c", glow: "#f5c542", ground: "#1a1206", groundTop: "#f5c542", obstacle: "#7a5a10", obstacleHi: "#f5c542" },
-];
-
-                                  
-const mk = (w        , h        )                         => {
-  const c = document.createElement("canvas");
-  c.width = w; c.height = h;
-  return [c, c.getContext("2d") ];
+const WORLD_NAMES                         = {
+  "lily-marsh": "Lily Marsh",
+  "neon-rooftops": "Neon Rooftops",
+  "ruined-observatory": "Ruined Observatory",
+};
+export const worldName = (bg            , i        )         => {
+  const id = bg.worlds[i]?.id ?? "";
+  return WORLD_NAMES[id] ?? id.replace(/-/g, " ");
 };
 
-/** Deterministic pseudo-random for art placement. */
-const hash = (n        ) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+/** World index for a distance: the last world whose start distance has been reached; the last one stays. */
+export function worldAt(bg            , distanceM        )         {
+  let w = 0;
+  bg.worlds.forEach((world, i) => { if (distanceM >= world.startDistanceMeters) w = i; });
+  return w;
+}
 
-const layers = new Map                           ();
-function layer(wi        , kind               )                    {
-  const key = `${wi}:${kind}`;
-  const hit = layers.get(key);
+const skyCache = new Map                ();
+function skyColor(media       , wi        )         {
+  const hit = skyCache.get(wi);
   if (hit) return hit;
-  const w = WORLDS[wi] ;
-  const [c, g] = mk(VIEW_W, VIEW_H);
-  if (kind === "far") {
-    for (let i = 0; i < 18; i++) {
-      const x = Math.floor(hash(i + wi * 50) * VIEW_W);
-      const y = Math.floor(hash(i * 3 + wi) * 70);
-      g.fillStyle = i % 3 ? "#2a3a30" : w.glow;
-      g.fillRect(x, y, 1, 1);
-    }
-    g.fillStyle = w.far;
-    for (let x = 0; x < VIEW_W; x += 16) {
-      const h = wi === 1 ? 40 + Math.floor(hash(x) * 50) : wi === 2 ? 50 + (x % 64 === 0 ? 30 : 0) : 26 + Math.floor(hash(x + 9) * 20);
-      g.fillRect(x, GROUND_SCREEN_Y - h, wi === 2 && x % 64 !== 0 ? 16 : 15, h);
-    }
-  } else {
-    for (let x = 0; x < VIEW_W; x += 24) {
-      const h = wi === 1 ? 30 + Math.floor(hash(x + 77) * 40) : wi === 2 ? 22 : 12 + Math.floor(hash(x + 3) * 18);
-      g.fillStyle = w.mid;
-      if (wi === 0) {
-        g.fillRect(x + 6, GROUND_SCREEN_Y - h, 2, h);
-        g.fillRect(x + 12, GROUND_SCREEN_Y - h + 6, 2, h - 6);
-        g.fillStyle = "#24502f"; g.fillRect(x + 5, GROUND_SCREEN_Y - h, 4, 3);
-      } else if (wi === 1) {
-        g.fillRect(x, GROUND_SCREEN_Y - h, 20, h);
-        for (let y = GROUND_SCREEN_Y - h + 4; y < GROUND_SCREEN_Y - 4; y += 6)
-          for (let k = 3; k < 18; k += 5) if (hash(x * y + k) > 0.55) { g.fillStyle = hash(k + y) > 0.8 ? "#f5c542" : "#2bd65a"; g.fillRect(x + k, y, 2, 2); g.fillStyle = w.mid; }
-      } else {
-        g.fillRect(x + 4, GROUND_SCREEN_Y - h, 6, h);
-        g.fillStyle = "#5a4310"; g.fillRect(x + 3, GROUND_SCREEN_Y - h, 8, 2);
-        if (hash(x) > 0.5) { g.fillStyle = "#f5c542"; g.fillRect(x + 15, GROUND_SCREEN_Y - 6 - Math.floor(hash(x + 1) * 20), 3, 3); }
-      }
-    }
-  }
-  layers.set(key, c);
-  return c;
+  const cell = media.bg.worlds[wi] .cells.far;
+  let color = "#050805";
+  try {
+    const c = document.createElement("canvas");
+    c.width = 1; c.height = 1;
+    const g = c.getContext("2d") ;
+    g.drawImage(media.bgImg, cell.x + cell.width / 2, cell.y, 1, 1, 0, 0, 1, 1);
+    const [r, gr, b] = g.getImageData(0, 0, 1, 1).data;
+    color = `rgb(${r} ${gr} ${b})`;
+  } catch { /* keep the fallback */ }
+  skyCache.set(wi, color);
+  return color;
 }
 
-/** Draws sky, two parallax layers and the ground for world `wi`, scrolled by `travel` pixels. */
-export function drawWorld(g   , wi        , travel        )       {
-  const w = WORLDS[wi] ;
-  const sky = g.createLinearGradient(0, 0, 0, GROUND_SCREEN_Y);
-  sky.addColorStop(0, w.sky[0]);
-  sky.addColorStop(1, w.sky[1]);
-  g.fillStyle = sky;
-  g.fillRect(0, 0, VIEW_W, VIEW_H);
-  for (const [kind, factor] of [["far", 0.15], ["mid", 0.45]]         ) {
-    const img = layer(wi, kind);
-    const off = Math.floor((travel * factor) % VIEW_W);
-    g.drawImage(img, -off, 0);
-    g.drawImage(img, VIEW_W - off, 0);
+/** Parallax layers far, mid, near; cameraPx is world travel in engine pixels. */
+export function drawWorld(g                          , media       , wi        , cameraPx        )       {
+  const bg = media.bg;
+  const world = bg.worlds[wi] ;
+  const top = GROUND_Y - bg.horizonY * BG_SCALE;
+  g.fillStyle = skyColor(media, wi);
+  g.fillRect(0, 0, VIEW_W, Math.max(0, top) + 1);
+  for (const layer of bg.layerOrder) {
+    const cell = world.cells[layer];
+    const w = cell.width * BG_SCALE;
+    const off = ((cameraPx * bg.scrollRatios[layer]) % w + w) % w;
+    for (let x = -Math.round(off); x < VIEW_W; x += w) {
+      g.drawImage(media.bgImg, cell.x, cell.y, cell.width, cell.height, x, top, w, cell.height * BG_SCALE);
+    }
   }
-  g.fillStyle = w.ground;
-  g.fillRect(0, GROUND_SCREEN_Y, VIEW_W, VIEW_H - GROUND_SCREEN_Y);
-  g.fillStyle = w.groundTop;
-  g.fillRect(0, GROUND_SCREEN_Y, VIEW_W, 1);
-  const off = Math.floor(travel % 16);
-  g.fillStyle = w.mid;
-  for (let x = -off; x < VIEW_W; x += 16) g.fillRect(x, GROUND_SCREEN_Y + 6, 6, 2);
-  for (let x = -Math.floor(travel % 40); x < VIEW_W; x += 40) g.fillRect(x + 20, GROUND_SCREEN_Y + 14, 10, 1);
+  // Ground strip below the shared ground line.
+  g.fillStyle = "#050805";
+  g.fillRect(0, GROUND_Y, VIEW_W, VIEW_H - GROUND_Y);
+  g.fillStyle = "#39ff6a";
+  g.fillRect(0, GROUND_Y, VIEW_W, 2);
+  g.fillStyle = "#0f3d1a";
+  const dash = ((cameraPx % 16) + 16) % 16;
+  for (let x = -Math.round(dash); x < VIEW_W; x += 16) g.fillRect(x, GROUND_Y + 8, 8, 2);
 }
 
-const sprites = new Map                           ();
-/** Obstacle sprite at its native (collision) size. */
-export function obstacleSprite(wi        , kind              )                    {
-  const key = `${wi}:${kind}`;
-  const hit = sprites.get(key);
-  if (hit) return hit;
-  const { w, h } = OBSTACLE_SIZE[kind];
-  const W = WORLDS[wi] ;
-  const [c, g] = mk(w, h);
-  const o = "#050505";
-  g.fillStyle = o; g.fillRect(0, 0, w, h);
-  g.fillStyle = W.obstacle; g.fillRect(1, 1, w - 2, h - 2);
-  g.fillStyle = W.obstacleHi;
-  if (kind === "air") {
-    // a flyer: wings out, eye forward
-    g.fillRect(1, 1, w - 2, 2);
-    g.fillRect(3, 5, 4, 1); g.fillRect(w - 7, 5, 4, 1);
-    g.fillStyle = "#ff3b3b"; g.fillRect(2, 6, 2, 2);
-  } else if (kind === "tall") {
-    g.fillRect(1, 1, w - 2, 2);
-    for (let y = 6; y < h - 2; y += 6) g.fillRect(2, y, w - 4, 1);
-  } else if (kind === "wide") {
-    g.fillRect(1, 1, w - 2, 2);
-    for (let x = 4; x < w - 2; x += 7) g.fillRect(x, 4, 2, h - 6);
-  } else {
-    g.fillRect(1, 1, w - 2, 2);
-    g.fillRect(4, 6, 3, 3); g.fillRect(w - 8, 8, 3, 3);
-  }
-  sprites.set(key, c);
-  return c;
+function spriteFor(media       , kind                      )            {
+  const id = kind === "overhead" ? "overhead_gate" : "ground_hazard";
+  return media.obs.obstacles.find((o) => o.id === id) ;
 }
 
-/** Draws an obstacle with its sprite on its collision rectangle (1:1, no scaling). */
-export function drawObstacle(g   , wi        , o          , x        )       {
-  const img = obstacleSprite(wi, o.kind);
-  g.drawImage(img, Math.round(x), GROUND_SCREEN_Y - o.y - o.h);
+function frameAt(s           , ms        )         {
+  const total = s.frameDurationsMs.reduce((a, b) => a + b, 0);
+  let t = ms % total;
+  for (let i = 0; i < s.frameDurationsMs.length; i++) { t -= s.frameDurationsMs[i] ; if (t < 0) return i; }
+  return 0;
+}
+
+/**
+ * One obstacle. The engine rectangle is what collides, so it is always drawn (tinted field with a
+ * 1 px outline). The atlas cell is drawn at native size with its recorded anchor on that rectangle:
+ * ground hazards bottom-centre on the ground, the gate top-centre on the rectangle's top.
+ */
+export function drawObstacle(g                          , media       , o              , xPx        , ms        )       {
+  const left = FRONT_X + xPx;
+  if (left > VIEW_W + 40 || left + o.widthPx < -40) return;
+  const top = GROUND_Y - o.bottomPx - o.heightPx;
+  const overhead = o.kind === "overhead";
+  const rx = Math.round(left);
+  // Collision field.
+  g.fillStyle = overhead ? "rgb(245 197 66 / 0.16)" : "rgb(255 70 110 / 0.18)";
+  g.fillRect(rx, top, o.widthPx, o.heightPx);
+  g.fillStyle = overhead ? "rgb(245 197 66 / 0.85)" : "rgb(255 110 140 / 0.9)";
+  g.fillRect(rx, top, o.widthPx, 1);
+  g.fillRect(rx, top + o.heightPx - 1, o.widthPx, 1);
+  g.fillRect(rx, top, 1, o.heightPx);
+  g.fillRect(rx + o.widthPx - 1, top, 1, o.heightPx);
+  // Sprite at native size, anchored to the rectangle.
+  const s = spriteFor(media, o.kind);
+  const cell = s.frames[frameAt(s, ms)] .cell;
+  const cx = left + o.widthPx / 2;
+  const ay = s.anchor.name === "top-center" ? top : GROUND_Y - o.bottomPx;
+  g.drawImage(media.obsImg, cell.x, cell.y, cell.w, cell.h, Math.round(cx - s.anchor.x), Math.round(ay - s.anchor.y), cell.w, cell.h);
+}
+
+/** The runner's engine box (32 x 44 standing, 32 x 24 ducking), outlined faintly. */
+export function drawPlayerBox(g                          , widthPx        , heightPx        , liftPx        )       {
+  const x = FRONT_X - widthPx;
+  const y = Math.round(GROUND_Y - liftPx - heightPx);
+  g.fillStyle = "rgb(57 255 106 / 0.45)";
+  g.fillRect(x, y, widthPx, 1);
+  g.fillRect(x, y + heightPx - 1, widthPx, 1);
+  g.fillRect(x, y, 1, heightPx);
+  g.fillRect(x + widthPx - 1, y, 1, heightPx);
 }
